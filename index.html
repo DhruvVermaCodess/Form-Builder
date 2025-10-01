@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Builder</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-content">
+            <h1 class="nav-title">Form Builder</h1>
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" id="previewBtn">Preview</button>
+                <button class="btn btn-secondary" id="saveBtn">Save</button>
+                <button class="btn btn-primary" id="exportBtn">Export</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <!-- Left Sidebar with Field Options -->
+        <aside class="sidebar">
+            <div class="field-options">
+                <div class="field-option" draggable="true" data-field-type="text">
+                    <div class="field-icon">📝</div>
+                    <span>Text Input</span>
+                </div>
+                <div class="field-option" draggable="true" data-field-type="email">
+                    <div class="field-icon">📧</div>
+                    <span>Email</span>
+                </div>
+                <div class="field-option" draggable="true" data-field-type="phone">
+                    <div class="field-icon">📞</div>
+                    <span>Phone</span>
+                </div>
+                <div class="field-option" draggable="true" data-field-type="dropdown">
+                    <div class="field-icon">📋</div>
+                    <span>Dropdown</span>
+                </div>
+                <div class="field-option" draggable="true" data-field-type="radio">
+                    <div class="field-icon">🔘</div>
+                    <span>Radio</span>
+                </div>
+                <div class="field-option" draggable="true" data-field-type="checkbox">
+                    <div class="field-icon">☑️</div>
+                    <span>Checkbox</span>
+                </div>
+                <div class="field-option" draggable="true" data-field-type="date">
+                    <div class="field-icon">📅</div>
+                    <span>Date</span>
+                </div>
+                <div class="field-option" draggable="true" data-field-type="file">
+                    <div class="field-icon">📎</div>
+                    <span>File Upload</span>
+                </div>
+                <div class="field-option" draggable="true" data-field-type="submit">
+                    <div class="field-icon">🚀</div>
+                    <span>Submit Button</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Canvas Area -->
+        <main class="canvas-container">
+            <div class="canvas-header">
+                <h2>Form Canvas</h2>
+                <p>Drag fields from the sidebar to build your form</p>
+            </div>
+            <div class="form-canvas" id="formCanvas">
+                <div class="canvas-placeholder" id="canvasPlaceholder">
+                    <div class="placeholder-content">
+                        <div class="placeholder-icon">📝</div>
+                        <h3>Start Building Your Form</h3>
+                        <p>Drag form fields from the sidebar to get started</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Preview Modal -->
+    <div class="modal" id="previewModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Form Preview</h3>
+                <button class="close-btn" id="closePreview">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form class="preview-form" id="previewForm">
+                    <!-- Preview form content will be generated here -->
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Modal -->
+    <div class="modal" id="exportModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Export Form</h3>
+                <button class="close-btn" id="closeExport">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="export-options">
+                    <button class="btn btn-primary" id="copyHtmlBtn">Copy HTML</button>
+                    <button class="btn btn-secondary" id="downloadHtmlBtn">Download HTML</button>
+                </div>
+                <textarea class="export-code" id="exportCode" readonly></textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- Publish Modal -->
+    <div class="modal" id="publishModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Publish & Share</h3>
+                <button class="close-btn" id="closePublish">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="margin-bottom: 0.75rem; color: #475569;">Share this link so others can fill out your form:</p>
+                <div class="share-link-row">
+                    <input type="text" id="publishLink" class="share-link-input" readonly>
+                    <button class="btn btn-primary" id="copyPublishLink">Copy</button>
+                </div>
+                <p class="share-hint">Anyone with the link can open a clean, fill-only view.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Field Edit Modal -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Edit Field</h3>
+                <button class="close-btn" id="closeEdit">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form class="edit-form" id="editForm">
+                    <div class="form-group">
+                        <label for="fieldLabel">Label:</label>
+                        <input type="text" id="fieldLabel" name="label" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="fieldPlaceholder">Placeholder:</label>
+                        <input type="text" id="fieldPlaceholder" name="placeholder">
+                    </div>
+                    <div class="form-group" id="optionsGroup" style="display: none;">
+                        <label for="fieldOptions">Options (one per line):</label>
+                        <textarea id="fieldOptions" name="options" rows="4"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="fieldRequired" name="required">
+                            <span class="checkmark"></span>
+                            Required field
+                        </label>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" id="cancelEdit">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Preview</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-content">
+            <h1 class="nav-title">Form Preview</h1>
+            <div class="nav-buttons">
+                <a class="btn btn-secondary" href="index.html">Back to Builder</a>
+                <button class="btn btn-primary" id="previewPublishBtn">Publish</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-container" style="max-width: 900px;">
+        <main class="canvas-container" style="flex: 1;">
+            <div class="canvas-header">
+                <h2>Live Preview</h2>
+                <p>This is how respondents will see your form</p>
+            </div>
+            <div class="form-canvas" id="previewCanvas">
+                <div class="canvas-placeholder" id="noFormPlaceholder">
+                    <div class="placeholder-content">
+                        <div class="placeholder-icon">📝</div>
+                        <h3>No saved form found</h3>
+                        <p>Please go back and save your form first.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Publish Modal -->
+    <div class="modal" id="publishModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Publish & Share</h3>
+                <button class="close-btn" id="closePublish">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="margin-bottom: 0.75rem; color: #475569;">Share this link so others can fill out your form:</p>
+                <div class="share-link-row">
+                    <input type="text" id="publishLink" class="share-link-input" readonly>
+                    <button class="btn btn-primary" id="copyPublishLink">Copy</button>
+                </div>
+                <p class="share-hint">Anyone with the link can open a clean, fill-only view.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        /** Load saved form from localStorage and render **/
+        const canvas = document.getElementById('previewCanvas');
+        const placeholder = document.getElementById('noFormPlaceholder');
+
+        function generateFormHTML(fields) {
+            if (!fields || fields.length === 0) {
+                return '<p>No fields added yet.</p>';
+            }
+            let html = '<form class="preview-form">\n';
+            fields.forEach(field => {
+                const requiredClass = field.required ? 'required' : '';
+                let block = '';
+                switch (field.type) {
+                    case 'text':
+                    case 'email':
+                    case 'phone':
+                    case 'date':
+                        block = `  <div class="form-field">\n    <label class="field-label ${requiredClass}">${field.label}</label>\n    <input type="${field.type}" class="field-input" placeholder="${field.placeholder || ''}" ${field.required ? 'required' : ''}>\n  </div>`;
+                        break;
+                    case 'file':
+                        block = `  <div class="form-field">\n    <label class="field-label ${requiredClass}">${field.label}</label>\n    <input type="file" class="field-input" ${field.required ? 'required' : ''}>\n  </div>`;
+                        break;
+                    case 'dropdown':
+                        block = `  <div class="form-field">\n    <label class="field-label ${requiredClass}">${field.label}</label>\n    <select class="field-input" ${field.required ? 'required' : ''}>\n      <option value="">${field.placeholder || 'Select an option...'}</option>\n      ${(field.options || []).map(o => `      <option value="${o}">${o}</option>`).join('\n')}\n    </select>\n  </div>`;
+                        break;
+                    case 'radio':
+                        block = `  <div class="form-field">\n    <label class="field-label ${requiredClass}">${field.label}</label>\n    <div class="field-options-list">\n      ${(field.options || []).map((o, i) => `      <div class="field-option-item">\n        <input type="radio" id="${field.id}_${i}" name="${field.id}" value="${o}" ${field.required ? 'required' : ''}>\n        <label for="${field.id}_${i}">${o}</label>\n      </div>`).join('\n')}\n    </div>\n  </div>`;
+                        break;
+                    case 'checkbox':
+                        block = `  <div class="form-field">\n    <label class="field-label ${requiredClass}">${field.label}</label>\n    <div class="field-options-list">\n      ${(field.options || []).map((o, i) => `      <div class="field-option-item">\n        <input type="checkbox" id="${field.id}_${i}" name="${field.id}" value="${o}">\n        <label for="${field.id}_${i}">${o}</label>\n      </div>`).join('\n')}\n    </div>\n  </div>`;
+                        break;
+                    case 'submit':
+                        block = `  <div class="form-field">\n    <button type="submit" class="btn btn-primary">${field.label}</button>\n  </div>`;
+                        break;
+                }
+                html += block + '\n';
+            });
+            html += '</form>';
+            return html;
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.textContent = message;
+            notification.style.cssText = `position: fixed; top: 20px; right: 20px; background: ${type === 'success' ? '#10b981' : '#3b82f6'}; color: white; padding: 1rem 1.5rem; border-radius: 0.5rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 1001;`;
+            document.body.appendChild(notification);
+            setTimeout(() => { if (notification.parentNode) notification.parentNode.removeChild(notification); }, 2500);
+        }
+
+        function generatePublishLink(fields) {
+            const baseUrl = `${location.origin}${location.pathname.replace('preview.html','index.html')}`;
+            const payload = { fields };
+            const json = JSON.stringify(payload);
+            const encoded = encodeURIComponent(btoa(unescape(encodeURIComponent(json))));
+            return `${baseUrl}?fill=1&form=${encoded}`;
+        }
+
+        function copyPublishLink() {
+            const linkInput = document.getElementById('publishLink');
+            if (!linkInput) return;
+            linkInput.select();
+            document.execCommand('copy');
+            showNotification('Publish link copied to clipboard!', 'success');
+        }
+
+        // Load and render
+        let fields = [];
+        const saved = localStorage.getItem('formBuilder_data');
+        if (saved) {
+            try {
+                const data = JSON.parse(saved);
+                if (data && Array.isArray(data.fields)) {
+                    fields = data.fields;
+                }
+            } catch (e) { /* ignore */ }
+        }
+
+        if (fields.length > 0) {
+            placeholder.style.display = 'none';
+            canvas.innerHTML = generateFormHTML(fields);
+            const formEl = canvas.querySelector('form.preview-form');
+            if (formEl) {
+                formEl.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    showNotification('Response submitted. Thank you!', 'success');
+                    formEl.querySelectorAll('input, select, textarea, button').forEach(el => el.disabled = true);
+                });
+            }
+        }
+
+        // Publish modal handlers
+        const openPublishBtn = document.getElementById('previewPublishBtn');
+        const closePublishBtn = document.getElementById('closePublish');
+        const copyBtn = document.getElementById('copyPublishLink');
+        const linkInput = document.getElementById('publishLink');
+
+        function showModal(id) { document.getElementById(id).classList.add('show'); document.body.style.overflow = 'hidden'; }
+        function hideModal(id) { document.getElementById(id).classList.remove('show'); document.body.style.overflow = 'auto'; }
+
+        if (openPublishBtn) {
+            openPublishBtn.addEventListener('click', () => {
+                if (fields.length === 0) {
+                    showNotification('No form to publish. Save your form first.', 'info');
+                    return;
+                }
+                if (linkInput) linkInput.value = generatePublishLink(fields);
+                showModal('publishModal');
+            });
+        }
+        if (closePublishBtn) closePublishBtn.addEventListener('click', () => hideModal('publishModal'));
+        if (copyBtn) copyBtn.addEventListener('click', copyPublishLink);
+
+        // Close modal when clicking outside content
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) hideModal(modal.id);
+            });
+        });
+    })();
+    </script>
+</body>
+</html>
+
+
